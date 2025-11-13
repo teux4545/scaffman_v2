@@ -42,7 +42,8 @@ const app = {
         stairs: { name: 'Scala', color: '#60a5fa', defaultSize: [1, 2, 0.3] },
         railing: { name: 'Parapetto', color: '#fbbf24', defaultSize: [3, 1, 0.05] },
         railings: { name: 'Set Parapetti', color: '#fbbf24', defaultSize: [3, 1, 3] },
-        pole: { name: 'Montante', color: '#a78bfa', defaultSize: [0.1, 2, 0.1] }
+        pole: { name: 'Montante', color: '#a78bfa', defaultSize: [0.1, 2, 0.1] },
+        pulley: { name: 'Attacco Paranco', color: '#ef4444', defaultSize: [2, 1, 2] }
     },
     
     init() {
@@ -1057,9 +1058,80 @@ const app = {
             
             this.scene.add(group);
             this.meshes[obj.id] = group;
-            
+
             this.createBoundingBox(obj);
-            
+
+        } else if (obj.type === 'pulley') {
+            // Attacco paranco - piramide con base pari al perimetro superiore della struttura parent
+            const group = new THREE.Group();
+            group.position.set(...obj.position);
+
+            const [width, height, depth] = obj.dimensions;
+
+            // Crea 4 facce triangolari per formare la piramide
+            const pyramidHeight = 1.0; // Altezza fissa di 1m
+
+            // Vertice superiore della piramide
+            const apex = new THREE.Vector3(0, pyramidHeight, 0);
+
+            // 4 vertici della base (corrispondenti al perimetro della base superiore della struttura)
+            const baseVertices = [
+                new THREE.Vector3(-width/2, 0, -depth/2),  // Anteriore sinistra
+                new THREE.Vector3(width/2, 0, -depth/2),   // Anteriore destra
+                new THREE.Vector3(width/2, 0, depth/2),    // Posteriore destra
+                new THREE.Vector3(-width/2, 0, depth/2)    // Posteriore sinistra
+            ];
+
+            // Crea la geometria della piramide usando facce triangolari
+            const geometry = new THREE.BufferGeometry();
+            const vertices = [];
+            const indices = [];
+
+            // Aggiungi i vertici
+            vertices.push(apex.x, apex.y, apex.z); // 0: apice
+            baseVertices.forEach(v => {
+                vertices.push(v.x, v.y, v.z);
+            }); // 1-4: base
+
+            // Crea le 4 facce laterali (triangoli)
+            indices.push(0, 1, 2); // Faccia frontale
+            indices.push(0, 2, 3); // Faccia destra
+            indices.push(0, 3, 4); // Faccia posteriore
+            indices.push(0, 4, 1); // Faccia sinistra
+
+            // Crea la base (2 triangoli per il quadrato)
+            indices.push(1, 4, 3);
+            indices.push(1, 3, 2);
+
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            geometry.setIndex(indices);
+            geometry.computeVertexNormals();
+
+            const material = new THREE.MeshStandardMaterial({
+                color: obj.color,
+                side: THREE.DoubleSide,
+                metalness: 0.3,
+                roughness: 0.7
+            });
+
+            const pyramid = new THREE.Mesh(geometry, material);
+            pyramid.castShadow = true;
+            pyramid.receiveShadow = true;
+            group.add(pyramid);
+
+            // Aggiungi edges per evidenziare i bordi
+            const edges = new THREE.EdgesGeometry(geometry);
+            const line = new THREE.LineSegments(
+                edges,
+                new THREE.LineBasicMaterial({ color: 0x000000, linewidth: 2 })
+            );
+            pyramid.add(line);
+
+            this.scene.add(group);
+            this.meshes[obj.id] = group;
+
+            this.createBoundingBox(obj);
+
         } else {
             const geometry = new THREE.BoxGeometry(...obj.dimensions);
             const material = new THREE.MeshStandardMaterial({
@@ -1369,19 +1441,29 @@ const app = {
             if (child && childMesh) {
                 childMesh.position.add(delta);
                 child.position = [childMesh.position.x, childMesh.position.y, childMesh.position.z];
-                
+
                 if (childMesh.userData.visibleWireframe) {
                     childMesh.userData.visibleWireframe.position.copy(childMesh.position);
                 }
-                
+
+                // Gestisce sia singoli bbox che array (per le strutture)
                 if (childBbox) {
-                    childBbox.position.add(delta);
+                    if (Array.isArray(childBbox)) {
+                        childBbox.forEach(b => b.position.add(delta));
+                    } else {
+                        childBbox.position.add(delta);
+                    }
                 }
-                
+
+                // Gestisce sia singoli highlight che array (per le strutture)
                 if (childHighlight) {
-                    childHighlight.position.add(delta);
+                    if (Array.isArray(childHighlight)) {
+                        childHighlight.forEach(h => h.position.add(delta));
+                    } else {
+                        childHighlight.position.add(delta);
+                    }
                 }
-                
+
                 this.moveChildren(childId, delta);
             }
         });
@@ -2360,7 +2442,49 @@ const app = {
         this.createMesh(stairs);
         this.selectObject(stairs.id);
     },
-    
+
+    addPulleyToStructure() {
+        if (!this.selectedId) return;
+
+        const structure = this.objects.find(o => o.id === this.selectedId);
+        if (!structure || structure.type !== 'structure') return;
+
+        // Verifica se esiste già un attacco paranco per questa struttura
+        const existingPulley = this.objects.find(o =>
+            o.parentStructure === structure.id && o.type === 'pulley'
+        );
+
+        if (existingPulley) {
+            alert('⚠️ Questa struttura ha già un attacco paranco!');
+            return;
+        }
+
+        this.saveHistory();
+
+        const [width, height, depth] = structure.dimensions;
+        const [sX, sY, sZ] = structure.position;
+
+        // Calcola la posizione della piramide: sopra la struttura
+        // La base della piramide coincide con la base superiore della struttura
+        const pyramidY = sY + height/2; // Base della piramide alla sommità della struttura
+
+        const pulley = {
+            id: Date.now(),
+            type: 'pulley',
+            position: [sX, pyramidY, sZ],
+            dimensions: [width, 1.0, depth], // width e depth = dimensioni base struttura, height = 1m
+            color: '#ef4444',
+            level: structure.level,
+            parentStructure: structure.id
+        };
+
+        this.objects.push(pulley);
+        this.createMesh(pulley);
+        this.updatePropertiesPanel();
+
+        console.log(`✅ Attacco paranco aggiunto alla struttura ID ${structure.id}`);
+    },
+
     rotateSelected(angle) {
         if (!this.selectedId) return;
         
@@ -2758,8 +2882,8 @@ const app = {
         //             <div class="property-group-title">🔗 Snap a Oggetti</div>
         //             <div class="property-row">
         //                 <span class="property-label">Soglia Snap (metri)</span>
-        //                 <input type="number" step="0.1" min="0.1" max="2" 
-        //                         value="${this.snapThreshold.toFixed(1)}" 
+        //                 <input type="number" step="0.1" min="0.1" max="2"
+        //                         value="${this.snapThreshold.toFixed(1)}"
         //                         onchange="app.snapThreshold = parseFloat(this.value)">
         //             </div>
         //             <div style="font-size: 10px; color: #94a3b8; margin-top: 4px;">
@@ -2768,7 +2892,20 @@ const app = {
         //         </div>
         //     `;
         // }
-        
+
+        if (obj.type === 'structure') {
+            html += `
+                <div class="property-group">
+                    <div class="property-group-title">🏗️ Azioni Struttura</div>
+                    <div class="action-buttons">
+                        <button class="action-btn" onclick="app.addPulleyToStructure()">
+                            🔺 Aggiungi Attacco Paranco
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
         if (obj.type === 'platform') {
             html += `
                 <div class="property-group">
@@ -2804,7 +2941,25 @@ const app = {
                     </div>
                 </div>
             `;
-            
+
+            // Mostra i figli diretti della struttura (es. pulley) che non sono platform
+            const directChildren = this.objects.filter(o =>
+                o.parentStructure === struct.id && o.type !== 'platform' && !o.parentPlatform
+            );
+            directChildren.forEach(child => {
+                const childCfg = this.componentTypes[child.type];
+                html += `
+                    <div class="object-list-item child ${child.id === this.selectedId ? 'selected' : ''}"
+                            onclick="app.selectObject(${child.id})">
+                        <div class="object-type">${childCfg.name}</div>
+                        <div class="object-name">ID: ${child.id}</div>
+                        <div class="object-info">
+                            ${child.dimensions[0].toFixed(1)}×${child.dimensions[1].toFixed(1)}×${child.dimensions[2].toFixed(1)}m
+                        </div>
+                    </div>
+                `;
+            });
+
             const platforms = this.objects.filter(o => o.parentStructure === struct.id && o.type === 'platform');
             platforms.forEach(plat => {
                 const platCfg = this.componentTypes[plat.type];
