@@ -4209,19 +4209,25 @@ const app = {
                     // Toroide (ciambella) che circonda il montante
                     // radius: raggio del toroide (distanza dal centro alla ciambella)
                     // tube: raggio del tubo della ciambella
-                    const markerGeometry = new THREE.TorusGeometry(0.08, 0.025, 16, 32);
-                    const markerMaterial = new THREE.MeshBasicMaterial({
+                    // Aumentati i segmenti per renderlo più 3D e smooth: (32, 64) invece di (16, 32)
+                    const markerGeometry = new THREE.TorusGeometry(0.08, 0.025, 32, 64);
+                    // Usa MeshStandardMaterial per un aspetto più 3D con luci e ombre
+                    const markerMaterial = new THREE.MeshStandardMaterial({
                         color: 0x00ff00,
                         transparent: true,
-                        opacity: 0.9,
-                        depthTest: false
+                        opacity: 0.8,
+                        emissive: 0x00ff00,
+                        emissiveIntensity: 0.3,
+                        roughness: 0.3,
+                        metalness: 0.6
                     });
                     this.poleInsertMarker = new THREE.Mesh(markerGeometry, markerMaterial);
                     // Ruota il toroide di 90° sull'asse X per renderlo orizzontale
+                    // Il buco è orientato lungo l'asse Y (verticale) quindi il montante ci passa attraverso
                     this.poleInsertMarker.rotation.x = Math.PI / 2;
                     this.poleInsertMarker.renderOrder = 999;
                     this.scene.add(this.poleInsertMarker);
-                    console.log('✅ Marker toroide verde creato');
+                    console.log('✅ Marker toroide verde 3D creato');
                 }
                 
                 // 🎯 NON aggiornare marker se siamo snappati a 45°
