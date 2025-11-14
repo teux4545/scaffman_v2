@@ -4206,7 +4206,10 @@ const app = {
                 
                 // Crea o aggiorna marker
                 if (!this.poleInsertMarker) {
-                    const markerGeometry = new THREE.SphereGeometry(0.15, 16, 16);
+                    // Toroide (ciambella) che circonda il montante
+                    // radius: raggio del toroide (distanza dal centro alla ciambella)
+                    // tube: raggio del tubo della ciambella
+                    const markerGeometry = new THREE.TorusGeometry(0.08, 0.025, 16, 32);
                     const markerMaterial = new THREE.MeshBasicMaterial({
                         color: 0x00ff00,
                         transparent: true,
@@ -4214,9 +4217,11 @@ const app = {
                         depthTest: false
                     });
                     this.poleInsertMarker = new THREE.Mesh(markerGeometry, markerMaterial);
+                    // Ruota il toroide di 90° sull'asse X per renderlo orizzontale
+                    this.poleInsertMarker.rotation.x = Math.PI / 2;
                     this.poleInsertMarker.renderOrder = 999;
                     this.scene.add(this.poleInsertMarker);
-                    console.log('✅ Marker verde creato');
+                    console.log('✅ Marker toroide verde creato');
                 }
                 
                 // 🎯 NON aggiornare marker se siamo snappati a 45°
