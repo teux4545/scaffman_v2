@@ -42,28 +42,29 @@
 	
 	/* Reset View Button Style - From Uiverse.io by absoluteSTrange */
 	.viewer-controls .reset-btn {
+		padding: 0;
 		width: 60px;
 		height: 49px;
 		border-radius: 10px;
 		border: 0;
-		background-color: #5a67d8;
+		background-color: #6b9bd1;
 		letter-spacing: 1.5px;
-		font-size: 13px;
+		font-size: 11px;
 		transition: all 0.3s ease;
-		box-shadow: #424ca2 0px 7px 0px 0px;
+		box-shadow: #5a8abd 0px 10px 0px 0px;
 		color: hsl(0, 0%, 100%);
 		cursor: pointer;
 		margin-bottom: 5px;
 	}
 	.viewer-controls .reset-btn:hover {
-		box-shadow: #424ca2 0px 7px 0px 0px;
-		background-color: #5a67d8;
+		box-shadow: #5a8abd 0px 7px 0px 0px;
+		background-color: #6b9bd1;
 	}
 	.viewer-controls .reset-btn:active {
-		background-color: #5a67d8;
-		box-shadow: #424ca2 0px 0px 0px 0px;
+		background-color: #6b9bd1;
+		box-shadow: #5a8abd 0px 0px 0px 0px;
 		transform: translateY(5px);
-		transition: 100ms;
+		transition: 200ms;
 	}
 	
 	.viewer-controls button.active {
@@ -1475,35 +1476,96 @@
 				}
 				
 				const allObjects = scaffoldingData.objects;
-				// Filtra solo le structures (escludi platforms, stairs, railings) - case insensitive
+				// Filtra solo le structures (escludi platforms, stairs, railings, pole, pulley) - case insensitive
 				const structures = allObjects.filter(obj => {
 					const type = (obj.type || '').toLowerCase();
-					return type !== 'platform' && type !== 'stairs' && type !== 'railing';
+					return type !== 'platform' && type !== 'stairs' && type !== 'railing' && type !== 'pole' && type !== 'pulley';
 				});
+				
+				// Filtra i platform per contare quelli di ogni struttura
+				const platforms = allObjects.filter(obj => {
+					const type = (obj.type || '').toLowerCase();
+					return type === 'platform';
+				});
+				
 				let html = '<h3>📊 Vista Contabile</h3>';
 				
-				// Analizza tutte le strutture
+				// Raggruppa strutture per prime due cifre dell'HID (es. "2.2")
+				const groupedStructures = {};
+				
 				structures.forEach((obj, index) => {
-					const type = obj.type || 'Unknown';
-					const [w, h, d] = obj.dimensions || [0, 0, 0];
-					const [x, y, z] = obj.position || [0, 0, 0];
 					const hid = obj.hid || 'N/A';
-					const id = obj.id || 'N/A';
+					const hidParts = hid.toString().split('.');
+					const groupKey = hidParts.length >= 2 ? `${hidParts[0]}.${hidParts[1]}` : hid;
+					
+					if (!groupedStructures[groupKey]) {
+						groupedStructures[groupKey] = [];
+					}
+					
+					groupedStructures[groupKey].push({
+						...obj,
+						originalIndex: index
+					});
+				});
+				
+				// Analizza ogni gruppo di strutture
+				let groupIndex = 1;
+				for (const [groupKey, groupStructures] of Object.entries(groupedStructures)) {
+					const isMultiple = groupStructures.length > 1;
+					
+					// Calcola volume totale e calpestabile del gruppo
+					let totalVolume = 0;
+					let totalWalkable = 0;
+					
+					groupStructures.forEach(obj => {
+						const [w, h, d] = obj.dimensions || [0, 0, 0];
+						const volume = w * h * d;
+						totalVolume += volume;
+						
+						// Conta i platform associati a questa struttura
+						const structurePlatforms = platforms.filter(p => p.parentStructure === obj.id);
+						const numPlatforms = structurePlatforms.length;
+						
+						// Calcola calpestabile: numero platform * W * D
+						const walkable = numPlatforms * w * d;
+						totalWalkable += walkable;
+					});
+					
+					const firstObj = groupStructures[0];
+					const type = firstObj.type || 'Unknown';
+					const [x, y, z] = firstObj.position || [0, 0, 0];
+					const id = firstObj.id || 'N/A';
 					
 					// Calcola l'altezza della base da terra
-					// La base è a y - h/2 (perché le coordinate y sono al centro dell'oggetto)
+					const [w, h, d] = firstObj.dimensions || [0, 0, 0];
 					const baseHeight = y - (h / 2);
-					const isElevated = baseHeight > 0.01; // Tolleranza di 1cm
+					const isElevated = baseHeight > 0.01;
 					
-					// Aggiungi item individuale
+					// Aggiungi item del gruppo
 					html += `
 						<div class="accounting-item">
-							<div class="accounting-item-type">${type} #${index + 1}</div>
+							<div class="accounting-item-type">${type} #${groupIndex}</div>
 							<div class="accounting-dimensions">
-								<strong>HID:</strong> ${hid} | <strong>ID:</strong> ${id}<br>
-								<strong>W:</strong> ${w.toFixed(2)} m | 
+								<strong>HID:</strong> ${groupKey}${isMultiple ? ' (gruppo)' : ''} | <strong>ID:</strong> ${id}<br>`;
+					
+					if (isMultiple) {
+						// Mostra dimensioni come sottocategorie
+						html += `<strong>Dimensioni:</strong><br>`;
+						groupStructures.forEach((obj, idx) => {
+							const [w, h, d] = obj.dimensions || [0, 0, 0];
+							const hid = obj.hid || 'N/A';
+							html += `&nbsp;&nbsp;└─ ${hid}: W: ${w.toFixed(2)} m | H: ${h.toFixed(2)} m | D: ${d.toFixed(2)} m<br>`;
+						});
+					} else {
+						// Mostra dimensioni normalmente
+						html += `<strong>W:</strong> ${w.toFixed(2)} m | 
 								<strong>H:</strong> ${h.toFixed(2)} m | 
-								<strong>D:</strong> ${d.toFixed(2)} m`;
+								<strong>D:</strong> ${d.toFixed(2)} m<br>`;
+					}
+					
+					// Mostra volume totale e calpestabile
+					html += `<strong>Volume totale:</strong> ${totalVolume.toFixed(2)} m³<br>`;
+					html += `<strong>Calpestabile totale:</strong> ${totalWalkable.toFixed(2)} m²`;
 					
 					if (isElevated) {
 						html += `<br><strong>Base da terra:</strong> ${baseHeight.toFixed(2)} m`;
@@ -1513,7 +1575,9 @@
 							</div>
 						</div>
 					`;
-				});
+					
+					groupIndex++;
+				}
 				
 				document.getElementById('accountingPanel').innerHTML = html;
 			}
