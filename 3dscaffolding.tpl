@@ -454,7 +454,7 @@
 								obj.position[1] + (obj.dimensions ? obj.dimensions[1] / 2 + 0.5 : 0.5),
 								obj.position[2]
 							);
-							const label = createTextLabel(`HID: ${obj.hid}`, labelPos, 0x000000, 0.25, 42, 'bold');
+							const label = createTextLabel(`ID: ${obj.hid}`, labelPos, 0x000000, 0.25, 42, 'bold');
 							label.userData.isIDLabel = true; // Mark as ID label to keep visible in accounting view
 							labelsGroup.add(label);
 						}
@@ -1248,10 +1248,10 @@
 				}
 				
 				const allObjects = scaffoldingData.objects;
-				// Filtra solo le structures (escludi platforms) - case insensitive
+				// Filtra solo le structures (escludi platforms, stairs, railings) - case insensitive
 				const structures = allObjects.filter(obj => {
 					const type = (obj.type || '').toLowerCase();
-					return type !== 'platform';
+					return type !== 'platform' && type !== 'stairs' && type !== 'railing';
 				});
 				let html = '<h3>📊 Vista Contabile</h3>';
 				
@@ -1274,9 +1274,9 @@
 							<div class="accounting-item-type">${type} #${index + 1}</div>
 							<div class="accounting-dimensions">
 								<strong>HID:</strong> ${hid} | <strong>ID:</strong> ${id}<br>
-								<strong>Larghezza:</strong> ${w.toFixed(2)} m | 
-								<strong>Altezza:</strong> ${h.toFixed(2)} m | 
-								<strong>Profondità:</strong> ${d.toFixed(2)} m`;
+								<strong>W:</strong> ${w.toFixed(2)} m | 
+								<strong>H:</strong> ${h.toFixed(2)} m | 
+								<strong>D:</strong> ${d.toFixed(2)} m`;
 					
 					if (isElevated) {
 						html += `<br><strong>Base da terra:</strong> ${baseHeight.toFixed(2)} m`;
