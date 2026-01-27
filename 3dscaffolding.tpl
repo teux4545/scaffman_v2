@@ -40,13 +40,173 @@
 		background: #5a67d8;
 	}
 	
+	/* Reset View Button Style - From Uiverse.io by absoluteSTrange */
+	.viewer-controls .reset-btn {
+		width: 60px;
+		height: 49px;
+		border-radius: 10px;
+		border: 0;
+		background-color: #5a67d8;
+		letter-spacing: 1.5px;
+		font-size: 13px;
+		transition: all 0.3s ease;
+		box-shadow: #424ca2 0px 7px 0px 0px;
+		color: hsl(0, 0%, 100%);
+		cursor: pointer;
+		margin-bottom: 5px;
+	}
+	.viewer-controls .reset-btn:hover {
+		box-shadow: #424ca2 0px 7px 0px 0px;
+		background-color: #5a67d8;
+	}
+	.viewer-controls .reset-btn:active {
+		background-color: #5a67d8;
+		box-shadow: #424ca2 0px 0px 0px 0px;
+		transform: translateY(5px);
+		transition: 100ms;
+	}
+	
 	.viewer-controls button.active {
 		background: #4CAF50;
 	}
 	
+	.viewer-controls button.inactive {
+		background: #666666;
+		opacity: 0.7;
+	}
+	
+	/* Switch toggle styles - From Uiverse.io by r7chardgh */
+	/* The switch - the box around the slider */
+	.switch {
+		font-size: 12px;
+		position: relative;
+		display: inline-block;
+		width: 5em;
+		height: 2.5em;
+		user-select: none;
+	}
+	/* Hide default HTML checkbox */
+	.switch .cb {
+		opacity: 0;
+		width: 0;
+		height: 0;
+	}
+	/* The slider */
+	.toggle {
+		position: absolute;
+		cursor: pointer;
+		width: 100%;
+		height: 100%;
+		background-color: #373737;
+		border-radius: 0.1em;
+		transition: 0.4s;
+		text-transform: uppercase;
+		font-weight: 700;
+		overflow: hidden;
+		box-shadow: -0.3em 0 0 0 #373737, -0.3em 0.3em 0 0 #373737,
+			0.3em 0 0 0 #373737, 0.3em 0.3em 0 0 #373737, 0 0.3em 0 0 #373737;
+	}
+	.toggle > .left {
+		position: absolute;
+		display: flex;
+		width: 50%;
+		height: 88%;
+		background-color: #f3f3f3;
+		color: #373737;
+		left: 0;
+		bottom: 0;
+		align-items: center;
+		justify-content: center;
+		transform-origin: right;
+		transform: rotateX(10deg);
+		transform-style: preserve-3d;
+		transition: all 150ms;
+	}
+	.left::before {
+		position: absolute;
+		content: "";
+		width: 100%;
+		height: 100%;
+		background-color: rgb(206, 206, 206);
+		transform-origin: center left;
+		transform: rotateY(90deg);
+	}
+	.left::after {
+		position: absolute;
+		content: "";
+		width: 100%;
+		height: 100%;
+		background-color: rgb(112, 112, 112);
+		transform-origin: center bottom;
+		transform: rotateX(90deg);
+	}
+	.toggle > .right {
+		position: absolute;
+		display: flex;
+		width: 50%;
+		height: 88%;
+		background-color: #f3f3f3;
+		color: rgb(206, 206, 206);
+		right: 1px;
+		bottom: 0;
+		align-items: center;
+		justify-content: center;
+		transform-origin: left;
+		transform: rotateX(10deg) rotateY(-45deg);
+		transform-style: preserve-3d;
+		transition: all 150ms;
+	}
+	.right::before {
+		position: absolute;
+		content: "";
+		width: 100%;
+		height: 100%;
+		background-color: rgb(206, 206, 206);
+		transform-origin: center right;
+		transform: rotateY(-90deg);
+	}
+	.right::after {
+		position: absolute;
+		content: "";
+		width: 100%;
+		height: 100%;
+		background-color: rgb(112, 112, 112);
+		transform-origin: center bottom;
+		transform: rotateX(90deg);
+	}
+	.switch input:checked + .toggle > .left {
+		transform: rotateX(10deg) rotateY(45deg);
+		color: rgb(206, 206, 206);
+	}
+	.switch input:checked + .toggle > .right {
+		transform: rotateX(10deg) rotateY(0deg);
+		color: #487bdb;
+	}
+	
+	.viewer-controls {
+		display: flex;
+		align-items: center;
+	}
+	
+	.switch-container {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 5px;
+	}
+	
+	.switch-label {
+		color: white;
+		font-size: 11px;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+		text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+	}
+	
 	#accountingPanel {
 		position: absolute;
-		top: 60px;
+		top: 95px;
 		right: 10px;
 		width: 380px;
 		max-height: calc(100% - 70px);
@@ -135,11 +295,51 @@
 				<p>Caricamento modello 3D...</p>
 			</div>
 			<div class="viewer-controls" style="display: none;">
-				<button onclick="resetView()">Reset View</button>
-				<button onclick="toggleLabels()">Toggle Labels</button>
-				<button onclick="toggleDimensionArrows()">Toggle Arrows</button>
-				<button onclick="toggleWireframe()">Toggle Wireframe</button>
-				<button id="accountingViewBtn" onclick="toggleAccountingView()">Vista Contabile</button>
+				<button class="reset-btn" onclick="resetView()">Reset View</button>
+				
+				<div class="switch-container">
+					<span class="switch-label">Labels</span>
+					<label class="switch" title="Toggle Labels">
+						<input class="cb" type="checkbox" id="toggleLabelsCheckbox" checked onchange="toggleLabels()" />
+						<span class="toggle">
+							<span class="left">off</span>
+							<span class="right">on</span>
+						</span>
+					</label>
+				</div>
+				
+				<div class="switch-container">
+					<span class="switch-label">Arrows</span>
+					<label class="switch" title="Toggle Arrows">
+						<input class="cb" type="checkbox" id="toggleArrowsCheckbox" checked onchange="toggleDimensionArrows()" />
+						<span class="toggle">
+							<span class="left">off</span>
+							<span class="right">on</span>
+						</span>
+					</label>
+				</div>
+				
+				<div class="switch-container">
+					<span class="switch-label">Wireframe</span>
+					<label class="switch" title="Toggle Wireframe">
+						<input class="cb" type="checkbox" id="toggleWireframeCheckbox" onchange="toggleWireframe()" />
+						<span class="toggle">
+							<span class="left">off</span>
+							<span class="right">on</span>
+						</span>
+					</label>
+				</div>
+				
+				<div class="switch-container">
+					<span class="switch-label">Contabile</span>
+					<label class="switch" title="Vista Contabile">
+						<input class="cb" type="checkbox" id="accountingViewCheckbox" onchange="toggleAccountingView()" />
+						<span class="toggle">
+							<span class="left">off</span>
+							<span class="right">on</span>
+						</span>
+					</label>
+				</div>
 			</div>
 			<div id="accountingPanel"></div>
 		</div>
@@ -1179,21 +1379,43 @@
 			}
 
 			function toggleLabels() {
-				showLabels = !showLabels;
+				const checkbox = document.getElementById('toggleLabelsCheckbox');
+				showLabels = checkbox.checked;
+				
 				if (labelsGroup) {
-					labelsGroup.visible = showLabels;
+					if (accountingViewActive) {
+						// In accounting view, only toggle dimension labels, keep ID labels visible
+						labelsGroup.children.forEach(label => {
+							if (label.userData.isIDLabel) {
+								// Always keep ID labels visible in accounting view
+								label.visible = true;
+							} else {
+								// Toggle dimension labels based on showLabels
+								label.visible = showLabels;
+							}
+						});
+					} else {
+						// Normal mode: toggle all labels
+						labelsGroup.children.forEach(label => {
+							label.visible = showLabels;
+						});
+					}
 				}
 			}
 			
 			function toggleDimensionArrows() {
-				showDimensionArrows = !showDimensionArrows;
+				const checkbox = document.getElementById('toggleArrowsCheckbox');
+				showDimensionArrows = checkbox.checked;
+				
 				if (dimensionArrowsGroup) {
 					dimensionArrowsGroup.visible = showDimensionArrows;
 				}
 			}
 			
 			function toggleWireframe() {
-				wireframeMode = !wireframeMode;
+				const checkbox = document.getElementById('toggleWireframeCheckbox');
+				wireframeMode = checkbox.checked;
+				
 				scaffoldingGroup.traverse((object) => {
 					if (object.isMesh && object.material) {
 						object.material.wireframe = wireframeMode;
@@ -1202,22 +1424,25 @@
 			}
 			
 			function toggleAccountingView() {
-				accountingViewActive = !accountingViewActive;
+				const checkbox = document.getElementById('accountingViewCheckbox');
+				accountingViewActive = checkbox.checked;
 				const panel = document.getElementById('accountingPanel');
-				const button = document.getElementById('accountingViewBtn');
 				
 				if (accountingViewActive) {
 					// Show accounting panel
 					panel.style.display = 'block';
-					button.classList.add('active');
 					
 					// Generate accounting view content
 					generateAccountingContent();
 					
-					// Hide dimension labels and arrows, keep ID labels visible
+					// Force ID labels visible, hide dimension labels and arrows
 					if (labelsGroup) {
 						labelsGroup.children.forEach(label => {
-							if (!label.userData.isIDLabel) {
+							if (label.userData.isIDLabel) {
+								// Always show ID labels in accounting view
+								label.visible = true;
+							} else {
+								// Hide dimension labels
 								label.visible = false;
 							}
 						});
@@ -1226,15 +1451,17 @@
 				} else {
 					// Hide accounting panel
 					panel.style.display = 'none';
-					button.classList.remove('active');
 					
-					// Restore labels and dimension arrows visibility
+					// Restore labels visibility based on showLabels state
 					if (labelsGroup) {
 						labelsGroup.children.forEach(label => {
-							label.visible = true;
+							label.visible = showLabels;
 						});
 					}
-					if (dimensionArrowsGroup) dimensionArrowsGroup.visible = showDimensionArrows;
+					// Restore dimension arrows visibility based on showDimensionArrows state
+					if (dimensionArrowsGroup) {
+						dimensionArrowsGroup.visible = showDimensionArrows;
+					}
 				}
 			}
 			
